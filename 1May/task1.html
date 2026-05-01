@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProQuiz All-In-One</title>
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #f4f7f6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 600px; }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .hidden { display: none !important; }
+
+        .form-group { text-align: left; margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--dark); }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .options-grid { display: grid; gap: 10px; margin: 20px 0; }
+
+        .option-btn {
+            padding: 15px;
+            background: var(--light);
+            border: 2px solid #eee;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.2s;
+            color: var(--dark);
+        }
+
+        .option-btn:hover { background: #eef2ff; border-color: var(--primary); }
+        .option-btn.selected {
+            background: var(--primary) !important;
+            color: white !important;
+            border-color: var(--primary);
+        }
+
+        #history-section {
+            margin-top: 20px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        #history-list { list-style: none; font-size: 0.85rem; color: #666; text-align: left; }
+        .history-item { margin-bottom: 5px; padding: 5px; background: #f9f9f9; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- User Login Form -->
+        <section id="auth-section" class="card">
+            <h1>ProQuiz Login</h1>
+            <p style="margin-bottom: 20px; color: #666;">Enter your details to begin</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="username" placeholder="Balaji Reddy" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="balaji@example.com" required>
+                </div>
+                <button type="submit" id="start-btn" disabled>Start Exam</button>
+            </form>
+            <div id="history-section">
+                <h3>Previous Attempts</h3>
+                <div id="history-list"></div>
+            </div>
+        </section>
+
+        <!-- Quiz Interface -->
+        <section id="quiz-section" class="card hidden">
+            <div class="quiz-header">
+                <span id="timer">Time Left: 10:00</span>
+                <span id="progress">Question 1/10</span>
+            </div>
+            <div id="question-container">
+                <h2 id="question-text" style="margin-bottom: 20px;"></h2>
+                <div id="options-container" class="options-grid"></div>
+            </div>
+            <button id="next-btn" class="hidden">Next Question</button>
+        </section>
+
+        <!-- Result Screen -->
+        <section id="result-section" class="card hidden">
+            <h1>Results</h1>
+            <div style="margin: 20px 0; font-size: 1.1rem; line-height: 1.6;">
+                <p>User: <strong id="res-name"></strong></p>
+                <p>Score: <strong id="res-score"></strong> / 10</p>
+                <p>Percentage: <strong id="res-percent"></strong>%</p>
+                <h2 id="res-status" style="margin-top: 15px;"></h2>
+            </div>
+            <button onclick="location.reload()">Restart Quiz</button>
+        </section>
+    </div>
+
+    <script>
+        
+        const allSets = [
+            [
+                { q: "Which tag is used for a line break?", a: ["<lb>", "<break>", "<br>", "<hr>"], c: 2 },
+                { q: "What does CSS stand for?", a: ["Creative Style Sheets", "Cascading Style Sheets", "Computer Style Sheets", "Colorful Style Sheets"], c: 1 },
+                { q: "Which language runs in a web browser?", a: ["Java", "PHP", "Python", "JavaScript"], c: 3 },
+                { q: "How do you write 'Hello World' in an alert box?", a: ["msg('Hello World')", "alert('Hello World')", "msgBox('Hello World')", "print('Hello World')"], c: 1 },
+                { q: "Which HTML attribute is used to define inline styles?", a: ["font", "styles", "class", "style"], c: 3 },
+                { q: "How do you call a function named 'myFunction'?", a: ["call myFunction()", "myFunction()", "call function myFunction()", "run myFunction"], c: 1 },
+                { q: "Which property is used to change the left margin of an element?", a: ["padding-left", "indent", "margin-left", "margin"], c: 2 },
+                { q: "How do you create a checkbox in HTML?", a: ["<input type='check'>", "<checkbox>", "<input type='checkbox'>", "<check>"], c: 2 },
+                { q: "Which character is used to indicate an end tag?", a: ["*", "<", "/", "^"], c: 2 },
+                { q: "Is JavaScript the same as Java?", a: ["Yes", "No", "Sometimes", "Maybe"], c: 1 }
+            ],
+            [
+                { q: "What is the capital of Japan?", a: ["Seoul", "Beijing", "Tokyo", "Bangkok"], c: 2 },
+                { q: "Which planet is the largest?", a: ["Mars", "Jupiter", "Saturn", "Earth"], c: 1 },
+                { q: "Who wrote 'Romeo and Juliet'?", a: ["Charles Dickens", "Mark Twain", "William Shakespeare", "Jane Austen"], c: 2 },
+                { q: "What is 5 + 5?", a: ["10", "11", "55", "25"], c: 0 },
+                { q: "Which gas do plants absorb?", a: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"], c: 2 },
+                { q: "What is the square root of 64?", a: ["6", "7", "8", "9"], c: 2 },
+                { q: "In which year did Titanic sink?", a: ["1910", "1912", "1914", "1916"], c: 1 },
+                { q: "What is the currency of the USA?", a: ["Euro", "Yen", "Dollar", "Pound"], c: 2 },
+                { q: "How many continents are there?", a: ["5", "6", "7", "8"], c: 2 },
+                { q: "Which ocean is the largest?", a: ["Atlantic", "Indian", "Pacific", "Arctic"], c: 2 }
+            ],
+            [
+                { q: "Which is the smallest prime number?", a: ["0", "1", "2", "3"], c: 2 },
+                { q: "What is the symbol for Gold?", a: ["Ag", "Fe", "Au", "Pb"], c: 2 },
+                { q: "Who painted the Mona Lisa?", a: ["Van Gogh", "Da Vinci", "Picasso", "Rembrandt"], c: 1 },
+                { q: "What is the boiling point of water?", a: ["90°C", "100°C", "110°C", "120°C"], c: 1 },
+                { q: "Which is the tallest animal?", a: ["Elephant", "Giraffe", "Moose", "Ostrich"], c: 1 },
+                { q: "What is the primary color of a Ruby?", a: ["Blue", "Green", "Red", "Yellow"], c: 2 },
+                { q: "How many legs does a spider have?", a: ["6", "8", "10", "12"], c: 1 },
+                { q: "What is the most spoken language?", a: ["English", "Spanish", "Mandarin", "Hindi"], c: 2 },
+                { q: "Which country is home to the Kangaroo?", a: ["South Africa", "Australia", "Brazil", "India"], c: 1 },
+                { q: "What is the chemical formula for water?", a: ["CO2", "O2", "H2O", "HO2"], c: 2 }
+            ]
+        ];
+
+        let quizData = [];
+        let currentIdx = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 600;
+
+        // Elements
+        const authSec = document.getElementById('auth-section');
+        const quizSec = document.getElementById('quiz-section');
+        const resSec = document.getElementById('result-section');
+        const loginForm = document.getElementById('login-form');
+        const nextBtn = document.getElementById('next-btn');
+
+        // Form Validation
+        loginForm.addEventListener('input', () => {
+            const name = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            document.getElementById('start-btn').disabled = !(name.length > 0 && validEmail);
+        });
+
+        // Start Exam
+        loginForm.onsubmit = (e) => {
+            e.preventDefault();
+            quizData = allSets[Math.floor(Math.random() * allSets.length)];
+            authSec.classList.add('hidden');
+            quizSec.classList.remove('hidden');
+            startTimer();
+            loadQuestion();
+        };
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer').innerText = `Time Left: ${m}:${s < 10 ? '0' : ''}${s}`;
+                if (timeLeft <= 0) endQuiz();
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const q = quizData[currentIdx];
+            document.getElementById('question-text').innerText = q.q; // display the questions
+            document.getElementById('progress').innerText = `Question ${currentIdx + 1}/10`;
+            
+            const optContainer = document.getElementById('options-container');
+            optContainer.innerHTML = '';
+            
+            q.a.forEach((option, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = option;
+                btn.onclick = () => {
+                    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected')); // single selection
+                    btn.classList.add('selected');
+                    btn.dataset.choice = i;
+                    nextBtn.classList.remove('hidden');
+                };
+                optContainer.appendChild(btn);
+            });
+            nextBtn.classList.add('hidden');
+        }
+
+        nextBtn.onclick = () => {
+            const selected = document.querySelector('.option-btn.selected');
+            if (parseInt(selected.dataset.choice) === quizData[currentIdx].c) score++;
+            
+            currentIdx++;
+            if (currentIdx < 10) loadQuestion();
+            else endQuiz();
+        };
+
+        function endQuiz() {
+            clearInterval(timer);
+            quizSec.classList.add('hidden');
+            resSec.classList.remove('hidden');
+            
+            const name = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const pct = (score / 10) * 100;
+            
+            document.getElementById('res-name').innerText = name;
+            document.getElementById('res-score').innerText = score;
+            document.getElementById('res-percent').innerText = pct;
+            
+            const status = document.getElementById('res-status');
+            status.innerText = pct >= 50 ? "RESULT: PASS" : "RESULT: FAIL";
+            status.style.color = pct >= 50 ? "var(--success)" : "var(--danger)";
+
+            // Local Storage
+            const attempt = { name, email, score, date: new Date().toLocaleString() };
+            const history = JSON.parse(localStorage.getItem('quiz_history') || '[]');
+            history.push(attempt);
+            localStorage.setItem('quiz_history', JSON.stringify(history));
+        }
+
+        // Load History on Start
+        window.onload = () => {
+            const list = document.getElementById('history-list');
+            const history = JSON.parse(localStorage.getItem('quiz_history') || '[]');
+            if(history.length === 0) list.innerHTML = "No previous attempts found.";
+            history.reverse().slice(0, 5).forEach(h => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `<strong>${h.name}</strong> - Score: ${h.score}/10 <small>(${h.date})</small>`;
+                list.appendChild(div);
+            });
+        };
+    </script>
+</body>
+</html>
